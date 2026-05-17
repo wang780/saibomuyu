@@ -3,6 +3,11 @@ import textwrap
 import tkinter as tk
 from pathlib import Path
 
+try:
+    from PIL import Image, ImageDraw, ImageTk
+except ImportError:
+    Image = ImageDraw = ImageTk = None
+
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR / "assets"
 STATES_DIR = ASSETS_DIR / "states"
@@ -40,20 +45,15 @@ class DesktopPet:
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
 
-        try:
-            self.root.wm_attributes("-transparentcolor", "white")
-        except tk.TclError:
-            pass
-
-        self.root.configure(bg="white")
-        self.frame = tk.Frame(self.root, bg="white")
+        self.root.configure(bg="#F6F8FF")
+        self.frame = tk.Frame(self.root, bg="#F6F8FF", padx=8, pady=8)
         self.frame.pack()
 
-        self.pet_label = tk.Label(self.frame, bg="white", bd=0)
+        self.pet_label = tk.Label(self.frame, bg="#F6F8FF", bd=0)
         self.pet_label.pack()
 
-        self.status_label = tk.Label(self.frame, text="状态：发呆", bg="white", fg="#666", font=("Microsoft YaHei", 9))
-        self.status_label.pack(pady=(2, 0))
+        self.status_label = tk.Label(self.frame, text="状态：发呆", bg="#F6F8FF", fg="#666", font=("Microsoft YaHei", 9))
+        self.status_label.pack(pady=(4, 2))
 
         self.bubble = tk.Label(
             self.frame,
@@ -65,16 +65,17 @@ class DesktopPet:
             pady=7,
             relief="solid",
             bd=1,
-            wraplength=210,
+            wraplength=220,
             justify="left",
             anchor="w",
         )
-        self.bubble.pack(pady=6)
+        self.bubble.pack(pady=(2, 0), fill="x")
 
         self.drag_start = (0, 0)
         self.current_state = "idle"
         self.current_frames = []
         self.current_frame_index = 0
+        self.tk_refs = []
 
         self._set_state("idle")
         self._bind_events()
@@ -85,26 +86,55 @@ class DesktopPet:
 
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
-        self.root.geometry(f"280x320+{sw-330}+{sh-430}")
+        self.root.geometry(f"300x380+{sw-350}+{sh-470}")
 
     def _state_asset_candidates(self, state_name: str):
         return [STATES_DIR / f"{state_name}.gif", STATES_DIR / f"{state_name}.png"]
 
+    def _rounded_tk_image(self, img_path: Path):
+        if Image is None or ImageTk is None:
+            return tk.PhotoImage(file=str(img_path))
+
+        img = Image.open(img_path).convert("RGBA")
+        w, h = img.size
+        side = min(w, h)
+        left = (w - side) // 2
+        top = (h - side) // 2
+        img = img.crop((left, top, left + side, top + side))
+
+        # 统一缩放到 200，避免挤掉状态和提示语
+        img = img.resize((200, 200), Image.Resampling.LANCZOS)
+
+        mask = Image.new("L", (200, 200), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.ellipse((0, 0, 199, 199), fill=255)
+        img.putalpha(mask)
+
+        tk_img = ImageTk.PhotoImage(img)
+        self.tk_refs.append(tk_img)
+        return tk_img
+
     def _load_frames_for_state(self, state_name: str):
         frames = []
         gif_path, png_path = self._state_asset_candidates(state_name)
+
+        # GIF 仍用 Tk 原生逐帧加载；PNG 走圆角处理
         if gif_path.exists():
             index = 0
             while True:
                 try:
-                    frames.append(tk.PhotoImage(file=str(gif_path), format=f"gif -index {index}"))
+                    frame = tk.PhotoImage(file=str(gif_path), format=f"gif -index {index}")
+                    frames.append(frame)
                     index += 1
                 except tk.TclError:
                     break
+
         if not frames and png_path.exists():
-            frames.append(tk.PhotoImage(file=str(png_path)))
+            frames.append(self._rounded_tk_image(png_path))
+
         if not frames:
             frames.append(self._placeholder_pet())
+
         return frames
 
     def _say(self, text: str):
@@ -123,17 +153,17 @@ class DesktopPet:
             self._say(random.choice(tips))
 
     def _placeholder_pet(self):
-        img = tk.PhotoImage(width=200, height=180)
-        for x in range(20, 180):
-            for y in range(20, 160):
-                color = "#FFD1DC" if (x - 100) ** 2 + (y - 90) ** 2 < 62**2 else "white"
+        img = tk.PhotoImage(width=200, height=200)
+        for x in range(0, 200):
+            for y in range(0, 200):
+                color = "#FFD1DC" if (x - 100) ** 2 + (y - 100) ** 2 < 90**2 else "#F6F8FF"
                 img.put(color, (x, y))
-        for eye_x in (80, 120):
+        for eye_x in (78, 122):
             for x in range(eye_x - 4, eye_x + 4):
-                for y in range(75, 85):
+                for y in range(82, 92):
                     img.put("#333333", (x, y))
         for x in range(86, 114):
-            img.put("#CC3366", (x, 112))
+            img.put("#CC3366", (x, 124))
         return img
 
     def _bind_events(self):
@@ -166,8 +196,7 @@ class DesktopPet:
     def _ambient_message(self):
         mood_pool = DEFAULT_QUOTES + STATE_CONFIG.get(self.current_state, {}).get("tips", [])
         self._say(random.choice(mood_pool))
-        next_ms = random.randint(30000, 60000)
-        self.root.after(next_ms, self._ambient_message)
+        self.root.after(random.randint(30000, 60000), self._ambient_message)
 
     def _focus_reminder(self):
         self._say("好的，开始 25 分钟专注。我会在结束时提醒你。")
