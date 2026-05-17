@@ -1,36 +1,35 @@
 import random
+import textwrap
 import tkinter as tk
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR / "assets"
 STATES_DIR = ASSETS_DIR / "states"
-FOOD_DIR = ASSETS_DIR / "food"
-TOY_DIR = ASSETS_DIR / "toys"
 
 STATE_CONFIG = {
-    "idle": {"label": "发呆", "tips": ["我在陪你专注工作～", "发会儿呆也很治愈。"]},
-    "stretch": {"label": "伸懒腰", "tips": ["伸个懒腰，放松一下肩颈～"]},
-    "wag_tail": {"label": "摇尾巴", "tips": ["看到你认真工作，我超开心！"]},
-    "yawn": {"label": "打哈欠", "tips": ["困了就起来活动 2 分钟吧。"]},
-    "walk": {"label": "走路", "tips": ["我在你桌面巡逻中～"]},
-    "run": {"label": "跑步", "tips": ["冲刺模式开启，一起加油！"]},
-    "doze": {"label": "打盹", "tips": ["小睡一会儿，恢复精力。"]},
-    "sleep": {"label": "睡觉", "tips": ["安静陪伴中…Zzz"]},
-    "play": {"label": "玩耍", "tips": ["劳逸结合，效率更高。"]},
-    "wool_ball": {"label": "玩毛球", "tips": ["毛球最好玩啦！"]},
-    "cat_wand": {"label": "玩逗猫棒", "tips": ["快来互动一下吧～"]},
-    "feed": {"label": "喂食", "tips": ["谢谢投喂，我超满足～"]},
-    "churu": {"label": "猫条", "tips": ["猫条时间！幸福+1"]},
-    "cat_food": {"label": "猫粮", "tips": ["猫粮补给完成！"]},
-    "drink": {"label": "喝水", "tips": ["我喝水了，你也记得喝水～"]},
+    "idle": {"label": "发呆", "tips": ["我在你身边安静陪着你。", "先稳住节奏，我们一点点完成。"]},
+    "stretch": {"label": "伸懒腰", "tips": ["要不要和我一起伸展一下肩颈？"]},
+    "wag_tail": {"label": "摇尾巴", "tips": ["看到你认真工作，我超开心。"]},
+    "yawn": {"label": "打哈欠", "tips": ["如果困了，站起来走两分钟会舒服很多。"]},
+    "walk": {"label": "走路", "tips": ["我在桌面巡逻中，你继续专注就好。"]},
+    "run": {"label": "跑步", "tips": ["冲刺一下，先拿下这个小目标！"]},
+    "doze": {"label": "打盹", "tips": ["短暂放松一下，回来会更高效。"]},
+    "sleep": {"label": "睡觉", "tips": ["Zzz… 我在安静陪伴。"]},
+    "play": {"label": "玩耍", "tips": ["劳逸结合，效率反而更高。"]},
+    "wool_ball": {"label": "玩毛球", "tips": ["毛球时间到，快乐+1。"]},
+    "cat_wand": {"label": "玩逗猫棒", "tips": ["来互动一下，切换心情。"]},
+    "feed": {"label": "喂食", "tips": ["谢谢投喂，我元气恢复啦。"]},
+    "churu": {"label": "猫条", "tips": ["猫条真香，幸福值上升。"]},
+    "cat_food": {"label": "猫粮", "tips": ["补给完成，继续陪你。"]},
+    "drink": {"label": "喝水", "tips": ["我喝水了，你也别忘记补水。"]},
 }
 
 DEFAULT_QUOTES = [
-    "辛苦啦，记得喝水～",
-    "专注 25 分钟后休息一下吧。",
-    "你已经做得很棒了！",
-    "深呼吸，继续前进。",
+    "辛苦啦，先喝一口水再继续吧。",
+    "已经很棒了，我们再完成一小步。",
+    "慢一点没关系，稳定推进就很好。",
+    "给眼睛休息 20 秒，再回来冲刺。",
 ]
 
 
@@ -53,25 +52,22 @@ class DesktopPet:
         self.pet_label = tk.Label(self.frame, bg="white", bd=0)
         self.pet_label.pack()
 
-        self.status_label = tk.Label(
-            self.frame,
-            text="状态：发呆",
-            bg="white",
-            fg="#666",
-            font=("Microsoft YaHei", 9),
-        )
-        self.status_label.pack()
+        self.status_label = tk.Label(self.frame, text="状态：发呆", bg="white", fg="#666", font=("Microsoft YaHei", 9))
+        self.status_label.pack(pady=(2, 0))
 
         self.bubble = tk.Label(
             self.frame,
-            text="你好，我来陪你办公！",
-            bg="#FFF8DC",
+            text="你好呀，我会一直陪着你办公。",
+            bg="#FFFDF2",
             fg="#333",
             font=("Microsoft YaHei", 10),
-            padx=8,
-            pady=6,
+            padx=10,
+            pady=7,
             relief="solid",
             bd=1,
+            wraplength=210,
+            justify="left",
+            anchor="w",
         )
         self.bubble.pack(pady=6)
 
@@ -83,19 +79,16 @@ class DesktopPet:
         self._set_state("idle")
         self._bind_events()
 
-        self.root.after(2000, self._random_message)
-        self.root.after(100, self._animate)
-        self.root.after(35_000, self._auto_state_change)
+        self.root.after(5000, self._ambient_message)
+        self.root.after(120, self._animate)
+        self.root.after(35000, self._auto_state_change)
 
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
-        self.root.geometry(f"260x300+{sw-300}+{sh-400}")
+        self.root.geometry(f"280x320+{sw-330}+{sh-430}")
 
     def _state_asset_candidates(self, state_name: str):
-        return [
-            STATES_DIR / f"{state_name}.gif",
-            STATES_DIR / f"{state_name}.png",
-        ]
+        return [STATES_DIR / f"{state_name}.gif", STATES_DIR / f"{state_name}.png"]
 
     def _load_frames_for_state(self, state_name: str):
         frames = []
@@ -104,18 +97,18 @@ class DesktopPet:
             index = 0
             while True:
                 try:
-                    frame = tk.PhotoImage(file=str(gif_path), format=f"gif -index {index}")
-                    frames.append(frame)
+                    frames.append(tk.PhotoImage(file=str(gif_path), format=f"gif -index {index}"))
                     index += 1
                 except tk.TclError:
                     break
-
         if not frames and png_path.exists():
             frames.append(tk.PhotoImage(file=str(png_path)))
-
         if not frames:
             frames.append(self._placeholder_pet())
         return frames
+
+    def _say(self, text: str):
+        self.bubble.config(text=textwrap.fill(text, width=16))
 
     def _set_state(self, state_name: str):
         self.current_state = state_name
@@ -125,8 +118,9 @@ class DesktopPet:
 
         cfg = STATE_CONFIG.get(state_name, STATE_CONFIG["idle"])
         self.status_label.config(text=f"状态：{cfg['label']}")
-        if cfg["tips"]:
-            self.bubble.config(text=random.choice(cfg["tips"]))
+        tips = cfg.get("tips") or []
+        if tips:
+            self._say(random.choice(tips))
 
     def _placeholder_pet(self):
         img = tk.PhotoImage(width=200, height=180)
@@ -157,45 +151,32 @@ class DesktopPet:
 
     def _show_menu(self, event):
         menu = tk.Menu(self.root, tearoff=0)
-
-        menu.add_command(label="鼓励我一下", command=self._random_message)
+        menu.add_command(label="鼓励我一下", command=lambda: self._say(random.choice(DEFAULT_QUOTES)))
         menu.add_command(label="专注提醒（25分钟）", command=self._focus_reminder)
         menu.add_separator()
 
         state_menu = tk.Menu(menu, tearoff=0)
-        for state_key, cfg in STATE_CONFIG.items():
-            state_menu.add_command(label=cfg["label"], command=lambda s=state_key: self._set_state(s))
+        for key, cfg in STATE_CONFIG.items():
+            state_menu.add_command(label=cfg["label"], command=lambda s=key: self._set_state(s))
         menu.add_cascade(label="切换陪伴状态", menu=state_menu)
-
-        feed_menu = tk.Menu(menu, tearoff=0)
-        feed_menu.add_command(label="喂食", command=lambda: self._set_state("feed"))
-        feed_menu.add_command(label="猫条", command=lambda: self._set_state("churu"))
-        feed_menu.add_command(label="猫粮", command=lambda: self._set_state("cat_food"))
-        feed_menu.add_command(label="喝水", command=lambda: self._set_state("drink"))
-        menu.add_cascade(label="投喂互动", menu=feed_menu)
-
-        play_menu = tk.Menu(menu, tearoff=0)
-        play_menu.add_command(label="玩耍", command=lambda: self._set_state("play"))
-        play_menu.add_command(label="玩毛球", command=lambda: self._set_state("wool_ball"))
-        play_menu.add_command(label="玩逗猫棒", command=lambda: self._set_state("cat_wand"))
-        menu.add_cascade(label="玩具互动", menu=play_menu)
-
         menu.add_separator()
         menu.add_command(label="退出", command=self.root.destroy)
         menu.tk_popup(event.x_root, event.y_root)
 
-    def _random_message(self):
-        self.bubble.config(text=random.choice(DEFAULT_QUOTES))
-        self.root.after(45_000, self._random_message)
+    def _ambient_message(self):
+        mood_pool = DEFAULT_QUOTES + STATE_CONFIG.get(self.current_state, {}).get("tips", [])
+        self._say(random.choice(mood_pool))
+        next_ms = random.randint(30000, 60000)
+        self.root.after(next_ms, self._ambient_message)
 
     def _focus_reminder(self):
-        self.bubble.config(text="已开始 25 分钟专注计时，冲鸭！")
-        self.root.after(25 * 60 * 1000, lambda: self.bubble.config(text="25分钟到啦，起来活动一下～"))
+        self._say("好的，开始 25 分钟专注。我会在结束时提醒你。")
+        self.root.after(25 * 60 * 1000, lambda: self._say("25 分钟到啦，起身活动一下肩颈吧。"))
 
     def _auto_state_change(self):
-        cycle = ["stretch", "wag_tail", "walk", "doze", "idle", "play", "yawn", "run"]
+        cycle = ["stretch", "wag_tail", "walk", "doze", "idle", "play", "yawn", "run", "sleep"]
         self._set_state(random.choice(cycle))
-        self.root.after(35_000, self._auto_state_change)
+        self.root.after(35000, self._auto_state_change)
 
     def _animate(self):
         if len(self.current_frames) > 1:
